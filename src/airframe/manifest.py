@@ -5,6 +5,7 @@ from pathlib import Path
 import tomllib
 
 from .errors import ManifestError
+from .permissions import ALL
 
 MANIFEST_NAME = "airframe.toml"
 
@@ -14,6 +15,7 @@ class Manifest:
     root: Path
     name: str
     sdk: str
+    permissions: tuple[str, ...] = ()
 
 
 def find_root(start=None) -> Path:
@@ -38,7 +40,22 @@ def load_manifest(root) -> Manifest:
         root=root,
         name=_text(data, "name"),
         sdk=_text(data, "sdk"),
+        permissions=_permissions(data),
     )
+
+
+def _permissions(data: dict) -> tuple[str, ...]:
+    value = data.get("permissions", [])
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ManifestError(
+            f'{MANIFEST_NAME}: \'permissions\' must be a list of text values, for example ["logs:read"]'
+        )
+    for name in value:
+        if name not in ALL:
+            raise ManifestError(
+                f"{MANIFEST_NAME}: unknown permission '{name}'. Known permissions: {', '.join(sorted(ALL))}"
+            )
+    return tuple(sorted(set(value)))
 
 
 def _text(data: dict, key: str) -> str:

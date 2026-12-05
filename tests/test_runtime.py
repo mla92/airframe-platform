@@ -1,6 +1,6 @@
 import pytest
 
-from airframe.errors import OperationError
+from airframe.errors import OperationError, PermissionDenied
 from airframe.testing import LocalRuntime
 
 LOG_PLUGIN = """
@@ -13,7 +13,7 @@ LOG_PLUGIN = """
 
 
 def test_operation_runs_against_fakes(make_plugin):
-    root = make_plugin(LOG_PLUGIN)
+    root = make_plugin(LOG_PLUGIN, permissions=["logs:read"])
     runtime = LocalRuntime(
         root,
         logs=[
@@ -26,7 +26,7 @@ def test_operation_runs_against_fakes(make_plugin):
 
 
 def test_unknown_operation(make_plugin):
-    runtime = LocalRuntime(make_plugin(LOG_PLUGIN))
+    runtime = LocalRuntime(make_plugin(LOG_PLUGIN, permissions=["logs:read"]))
     with pytest.raises(OperationError, match="no operation 'nope'"):
         runtime.call("nope")
 
@@ -60,7 +60,17 @@ def test_unknown_service_method(make_plugin):
         LocalRuntime(root).call("broken")
 
 
-def test_v1_grants_every_permission(make_plugin):
+def test_undeclared_permission_is_denied_and_named(make_plugin):
+    runtime = LocalRuntime(make_plugin(LOG_PLUGIN))
+    with pytest.raises(PermissionDenied) as error:
+        runtime.call("count_errors", service="api")
+    assert str(error.value) == (
+        "plugin 'demo-plugin' used 'logs:read' but did not declare it. "
+        'Add "logs:read" to permissions in airframe.toml.'
+    )
+
+
+def test_denied_call_does_not_reach_the_service(make_plugin):
     root = make_plugin(
         """
         from airframe import operation
@@ -68,8 +78,10 @@ def test_v1_grants_every_permission(make_plugin):
         @operation
         def send(ctx):
             ctx.notify.send("ops", "hello")
-        """
+        """,
+        permissions=["logs:read"],
     )
     runtime = LocalRuntime(root)
-    runtime.call("send")
-    assert runtime.notify.sent == [{"channel": "ops", "message": "hello"}]
+    with pytest.raises(PermissionDenied, match="notify:send"):
+        runtime.call("send")
+    assert runtime.notify.sent == []

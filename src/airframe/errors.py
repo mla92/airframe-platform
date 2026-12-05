@@ -11,3 +11,7 @@ class ManifestError(AirframeError):
 
 class OperationError(AirframeError):
     """The plugin or one of its operations cannot be found or loaded."""
+
+
+class PermissionDenied(AirframeError):
+    """The plugin used a permission that airframe.toml does not declare."""
