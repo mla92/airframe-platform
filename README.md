@@ -11,7 +11,7 @@ This is a demo project. Nothing here is real.
 |---|---|
 | `src/airframe/` | The SDK: manifest, runtime, test fakes, `airframe` command |
 | `tests/` | SDK tests |
-| `docs/` | Guides, SDK reference, release notes |
+| `docs/` | Guides, SDK reference, permissions, migration guide, release notes |
 | `.github/` | CI and the pull request template |
 
 ## Try it

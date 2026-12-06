@@ -4,7 +4,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from .errors import OperationError
+from .errors import OperationError, PermissionDenied
 from .manifest import Manifest
 from .permissions import CATALOG, SERVICES
 
@@ -63,8 +63,11 @@ class Runtime:
         return func(Context(self._backends, self._allow), **kwargs)
 
     def _allow(self, permission: str) -> None:
-        # SDK v1 grants every permission to every plugin.
-        return None
+        if permission not in self.manifest.permissions:
+            raise PermissionDenied(
+                f"plugin '{self.manifest.name}' used '{permission}' but did not declare it. "
+                f'Add "{permission}" to permissions in airframe.toml.'
+            )
 
 
 def _load_operations(root: Path) -> dict:

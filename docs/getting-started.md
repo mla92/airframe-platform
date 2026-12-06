@@ -12,11 +12,14 @@ An Airframe plugin is a small Python project. It has three parts:
 
 ```toml
 name = "my-plugin"
-sdk = "1.0.0"
+sdk = "2.0.0"
+permissions = ["logs:read"]
 ```
 
 `sdk` is the SDK version your plugin uses. Keep it in this one file.
 To move to a new SDK version, change this line and install that version.
+
+`permissions` lists every permission your plugin uses. See [permissions.md](permissions.md).
 
 ## 2. An operation
 

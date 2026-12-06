@@ -19,6 +19,7 @@ def _info(args) -> int:
     print(f"plugin:        {manifest.name}")
     print(f"sdk pinned:    {manifest.sdk}")
     print(f"sdk installed: {__version__}")
+    print(f"permissions:   {', '.join(manifest.permissions) or '(none)'}")
     return 0
 
 
@@ -33,7 +34,7 @@ def main(argv=None) -> int:
     commands.add_parser("version", help="print the installed SDK version").set_defaults(run=_version)
     for name, run, text in (
         ("info", _info, "show the plugin manifest"),
-        ("check", _check, "check the plugin manifest"),
+        ("check", _check, "check the manifest and the permissions the code uses"),
     ):
         command = commands.add_parser(name, help=text)
         command.add_argument("path", nargs="?", default=None, help="plugin folder (default: current folder)")
